@@ -120,6 +120,84 @@ def juega(player: Player):
     """True si el participante juega esta ronda."""
     return player.participant.en_juego and ronda_en_curso(player)
 
+# INFORME PARA EL DOCENTE (pestaña «Report» del panel de la sesión)
+
+def promedio(valores):
+    """Media de una lista sin vacíos; None si no hay datos."""
+    valores = [v for v in valores if v is not None]
+    return round(sum(valores) / len(valores), 1) if valores else None
+
+
+def vars_for_admin_report(subsession: Subsession):
+    """
+    Resumen de toda la sesión para el docente (todas las rondas, sea cual sea la ronda
+    elegida arriba). Se calcula al abrir o recargar la pestaña, así que sirve en vivo.
+    """
+    session = subsession.session
+    p = parametros(session)
+    dotacion = float(p['dotacion'])
+    rondas = list(range(1, p['num_rondas'] + 1))
+    participantes = session.get_participants()
+    en_juego = [pa for pa in participantes if pa.vars.get('en_juego')]
+
+    def aportes_de(ronda):
+        """Aportes de quienes ya decidieron en esa ronda."""
+        jugadores = subsession.in_round(ronda).get_players()
+        return [j for j in jugadores if j.participant.vars.get('en_juego')
+                and j.field_maybe_none('aporte') is not None]
+
+    aporte_medio, ganancia_media, por_tiempo, decidieron = [], [], [], []
+    for r in rondas:
+        jugadores = aportes_de(r)
+        decidieron.append(len(jugadores))
+        aporte_medio.append(promedio([100 * float(j.aporte) / dotacion for j in jugadores]))
+        ganancia_media.append(promedio([float(j.payoff) for j in jugadores
+                                        if j.group.field_maybe_none('total_aportado') is not None]))
+        por_tiempo.append(len([j for j in jugadores if j.aporte_por_tiempo]))
+
+    # Última ronda con decisiones registradas
+    jugadas = [r for r, n in zip(rondas, decidieron) if n > 0]
+    ultima = jugadas[-1] if jugadas else None
+
+    # Distribución de aportes (en % de la dotación) en la primera y la última ronda jugadas
+    tramos = ['0 %', '1–25 %', '26–50 %', '51–75 %', '76–99 %', '100 %']
+
+    def tramo(porcentaje):
+        if porcentaje == 0:
+            return 0
+        if porcentaje == 100:
+            return 5
+        return min(4, 1 + int((porcentaje - 0.0001) // 25))
+
+    def distribucion(ronda):
+        conteo = [0] * len(tramos)
+        if ronda:
+            for j in aportes_de(ronda):
+                conteo[tramo(100 * float(j.aporte) / dotacion)] += 1
+        return conteo
+
+    return dict(
+        n_aceptaron=len([pa for pa in participantes if pa.vars.get('consentimiento')]),
+        n_en_juego=len(en_juego),
+        n_grupos=len(en_juego) // p['tamano_grupo'],
+        tamano_grupo=p['tamano_grupo'],
+        num_rondas=p['num_rondas'],
+        ultima_ronda=ultima or 'Ninguna todavía',
+        datos_graficos=dict(
+            rondas=rondas,
+            aporte_medio=aporte_medio,
+            ganancia_media=ganancia_media,
+            todos_aportan=dotacion * p['multiplicador'],
+            nadie_aporta=dotacion,
+            por_tiempo=por_tiempo,
+            tramos=tramos,
+            primera=distribucion(jugadas[0] if jugadas else None),
+            ultima=distribucion(ultima),
+            primera_ronda=jugadas[0] if jugadas else None,
+            ultima_ronda=ultima,
+        ),
+        limite_tiempo=p['limite_tiempo'],
+    )
 
 # PÁGINAS
 

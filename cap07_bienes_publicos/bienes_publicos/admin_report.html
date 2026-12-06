@@ -1,0 +1,107 @@
+<!-- Informe para el docente: pestaña «Report» del panel de la sesión -->
+<style>
+    .informe h3 { font-size: 1.15rem; margin-top: 1.8rem; }
+    .informe .nota { color: #666; font-size: .9rem; }
+    .informe .graficos { display: flex; flex-wrap: wrap; gap: 2rem; }
+    .informe .grafico { flex: 1 1 420px; max-width: 600px; }
+    .informe .cifras td, .informe .cifras th { padding: .3rem .8rem; }
+</style>
+
+<div class="informe">
+
+<p>
+    <label><input type="checkbox" id="auto"> Actualizar automáticamente cada 10 segundos</label>
+    · <a href="javascript:location.reload()">Actualizar ahora</a>
+</p>
+
+<p class="nota">El informe muestra todas las rondas de la sesión, sin importar la ronda elegida arriba.</p>
+
+<h3>La sesión</h3>
+<table class="cifras table table-sm" style="max-width: 560px">
+    <tr><th>Participantes que aceptaron</th><td>{{ n_aceptaron }}</td></tr>
+    <tr><th>Participantes en juego</th><td>{{ n_en_juego }}</td></tr>
+    <tr><th>Grupos por ronda</th><td>{{ n_grupos }} (de {{ tamano_grupo }} personas)</td></tr>
+    <tr><th>Última ronda con decisiones</th><td>{{ ultima_ronda }} de {{ num_rondas }}</td></tr>
+</table>
+
+<div class="graficos">
+    <div class="grafico">
+        <h3>Aporte medio por ronda</h3>
+        <p class="nota">Aporte promedio al fondo común, en porcentaje de la dotación.</p>
+        <canvas id="g_aporte"></canvas>
+    </div>
+    <div class="grafico">
+        <h3>Distribución de los aportes</h3>
+        <p class="nota">Número de personas según el porcentaje de la dotación que aportaron, en la
+        primera y en la última ronda jugadas.</p>
+        <canvas id="g_dist"></canvas>
+    </div>
+    <div class="grafico">
+        <h3>Ganancia media por ronda</h3>
+        <p class="nota">Comparada con lo que gana cada persona si todos aportan todo y si nadie
+        aporta nada.</p>
+        <canvas id="g_ganancia"></canvas>
+    </div>
+    {{ if limite_tiempo }}
+    <div class="grafico">
+        <h3>Decisiones por tiempo agotado</h3>
+        <p class="nota">Número de decisiones en las que se acabó el tiempo y se asumió que la
+        persona aportaba toda su dotación.</p>
+        <canvas id="g_tiempo"></canvas>
+    </div>
+    {{ endif }}
+</div>
+
+</div>
+
+<script src="{{ static 'cap07/chart.umd.min.js' }}"></script>
+<script>
+    const D = {{ datos_graficos|json }};
+    const AZUL = '#3D5A80', ROJO = '#C8102E', GRIS = '#9AA5B1';
+    const etiquetasRondas = D.rondas.map(r => 'Ronda ' + r);
+
+    new Chart(document.getElementById('g_aporte'), {
+        type: 'line',
+        data: { labels: etiquetasRondas, datasets: [
+            { label: 'Aporte medio (%)', data: D.aporte_medio, borderColor: AZUL, backgroundColor: AZUL },
+        ] },
+        options: { scales: { y: { beginAtZero: true, max: 100, title: { display: true, text: '% de la dotación' } } },
+                   plugins: { legend: { display: false } } },
+    });
+
+    new Chart(document.getElementById('g_dist'), {
+        type: 'bar',
+        data: { labels: D.tramos, datasets: [
+            { label: 'Primera ronda' + (D.primera_ronda ? ' (' + D.primera_ronda + ')' : ''), data: D.primera, backgroundColor: GRIS },
+            { label: 'Última ronda' + (D.ultima_ronda ? ' (' + D.ultima_ronda + ')' : ''), data: D.ultima, backgroundColor: AZUL },
+        ] },
+        options: { scales: { y: { beginAtZero: true, ticks: { precision: 0 }, title: { display: true, text: 'Personas' } } } },
+    });
+
+    new Chart(document.getElementById('g_ganancia'), {
+        type: 'line',
+        data: { labels: etiquetasRondas, datasets: [
+            { label: 'Ganancia media', data: D.ganancia_media, borderColor: AZUL, backgroundColor: AZUL },
+            { label: 'Si todos aportan todo', data: D.rondas.map(() => D.todos_aportan), borderColor: GRIS, borderDash: [6, 4], pointRadius: 0 },
+            { label: 'Si nadie aporta', data: D.rondas.map(() => D.nadie_aporta), borderColor: ROJO, borderDash: [6, 4], pointRadius: 0 },
+        ] },
+        options: { scales: { y: { beginAtZero: true, title: { display: true, text: 'Puntos' } } } },
+    });
+
+    const tiempo = document.getElementById('g_tiempo');
+    if (tiempo) {
+        new Chart(tiempo, {
+            type: 'bar',
+            data: { labels: etiquetasRondas, datasets: [
+                { label: 'Decisiones por tiempo agotado', data: D.por_tiempo, backgroundColor: ROJO },
+            ] },
+            options: { scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { display: false } } },
+        });
+    }
+
+    // Recarga automática (se recuerda mientras la pestaña esté abierta)
+    const auto = document.getElementById('auto');
+    auto.checked = sessionStorage.getItem('informe_auto') === '1';
+    auto.addEventListener('change', () => sessionStorage.setItem('informe_auto', auto.checked ? '1' : '0'));
+    setInterval(() => { if (auto.checked) location.reload(); }, 10000);
+</script>
