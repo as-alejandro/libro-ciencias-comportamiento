@@ -1,0 +1,122 @@
+<!-- Informe para el docente: pestaña «Report» del panel de la sesión -->
+<style>
+    .informe h3 { font-size: 1.15rem; margin-top: 1.8rem; }
+    .informe .nota { color: #666; font-size: .9rem; }
+    .informe .graficos { display: flex; flex-wrap: wrap; gap: 2rem; }
+    .informe .grafico { flex: 1 1 380px; max-width: 520px; }
+    .informe .cifras td, .informe .cifras th { padding: .3rem .8rem; }
+</style>
+
+<div class="informe">
+
+<p>
+    <label><input type="checkbox" id="auto"> Actualizar automáticamente cada 10 segundos</label>
+    · <a href="javascript:location.reload()">Actualizar ahora</a>
+</p>
+
+<h3>La sesión</h3>
+<table class="cifras table table-sm" style="max-width: 560px">
+    <tr><th>Participantes que aceptaron</th><td>{{ n }}</td></tr>
+    <tr><th>Grupo Klee</th><td>{{ por_grupo.Klee }}</td></tr>
+    <tr><th>Grupo Kandinsky</th><td>{{ por_grupo.Kandinsky }}</td></tr>
+    <tr><th>Terminaron la actividad</th><td>{{ terminaron }}</td></tr>
+    <tr><th>Escenario sorteado para el pago</th><td>{{ escenario_sorteado }}</td></tr>
+</table>
+<p class="nota">Las cifras son medias de quienes ya respondieron cada pantalla. En una sesión en
+curso cambian a medida que llegan respuestas.</p>
+
+<div class="graficos">
+    <div class="grafico">
+        <h3>Escenario 1 · Repartir entre otras dos personas</h3>
+        <p class="nota">Situación mixta: {{ etiqueta }} dadas, en promedio, a cada persona
+        (de {{ dotaciones.e1 }}).</p>
+        <canvas id="g_e1"></canvas>
+    </div>
+        <div class="grafico">
+        <h3>Escenario 1 · Desigualdad del reparto</h3>
+        <p class="nota">Cuando las dos personas son del mismo grupo: diferencia media entre lo que
+        recibe una y la otra ({{ etiqueta }}). 0 = reparto en partes iguales.</p>
+        <canvas id="g_e1_dif"></canvas>
+    </div>
+    <div class="grafico">
+        <h3>Escenario 2 · Repartir entre tú y otra persona</h3>
+        <p class="nota">{{ etiqueta_may }} dadas, en promedio, según el grupo de la otra
+        persona (de {{ dotaciones.e2 }}).</p>
+        <canvas id="g_e2"></canvas>
+    </div>
+    <div class="grafico">
+        <h3>Escenario 3 · Enviar</h3>
+        <p class="nota">{{ etiqueta_may }} enviadas, en promedio, según el grupo de quien
+        recibe (de {{ dotaciones.e3 }}).</p>
+        <canvas id="g_e3_envio"></canvas>
+    </div>
+    <div class="grafico">
+        <h3>Escenario 3 · Devolver</h3>
+        <p class="nota">Porcentaje de lo recibido que se devuelve, en promedio, según el monto
+        enviado y el grupo de quien envía.</p>
+        <canvas id="g_e3_devuelve"></canvas>
+    </div>
+    <div class="grafico">
+        <h3>Escenario 4 · Predicciones</h3>
+        <p class="nota">Devolución predicha y devolución real, en promedio, cuando se reciben
+        {{ dotaciones.e4 }} {{ etiqueta }}.</p>
+        <canvas id="g_e4"></canvas>
+    </div>
+    <div class="grafico">
+        <h3>Vínculo con el propio grupo</h3>
+        <p class="nota">Número de personas en cada valor de la escala (1 = nada, 7 = muy fuerte).</p>
+        <canvas id="g_id"></canvas>
+    </div>
+</div>
+
+</div>
+
+<script src="{{ static 'cap09/chart.umd.min.js' }}"></script>
+<script>
+    const D = {{ datos_graficos|json }};
+    const PROPIO = '#3D5A80', OTRO = '#C8102E', GRIS = '#9AA5B1';
+    const grupos = ['Propio grupo', 'Otro grupo'];
+
+    function barras(id, etiquetas, series, maximo) {
+        new Chart(document.getElementById(id), {
+            type: 'bar',
+            data: { labels: etiquetas, datasets: series },
+            options: {
+                scales: { y: { beginAtZero: true, suggestedMax: maximo } },
+                plugins: { legend: { display: series.length > 1 } },
+            },
+        });
+    }
+    const colores = [PROPIO, OTRO];
+
+    barras('g_e1', ['Persona de tu propio grupo', 'Persona del otro grupo'],
+        [{ label: 'Media', data: D.e1, backgroundColor: colores }], {{ dotaciones.e1 }});
+    barras('g_e1_dif', ['Las dos de tu propio grupo', 'Las dos del otro grupo'],
+        [{ label: 'Diferencia media', data: D.e1_diferencia, backgroundColor: colores }], {{ dotaciones.e1 }});
+    barras('g_e2', grupos, [{ label: 'Media', data: D.e2, backgroundColor: colores }], {{ dotaciones.e2 }});
+    barras('g_e3_envio', grupos, [{ label: 'Media', data: D.e3_envio, backgroundColor: colores }], {{ dotaciones.e3 }});
+    barras('g_e4', grupos, [
+        { label: 'Predicción', data: D.e4_prediccion, backgroundColor: GRIS },
+        { label: 'Real', data: D.e4_real, backgroundColor: PROPIO },
+    ], {{ dotaciones.e4 }});
+    barras('g_id', ['1', '2', '3', '4', '5', '6', '7'],
+        [{ label: 'Personas', data: D.identificacion, backgroundColor: PROPIO }]);
+
+    new Chart(document.getElementById('g_e3_devuelve'), {
+        type: 'line',
+        data: {
+            labels: D.e3_montos.map(m => 'Te envían ' + m),
+            datasets: [
+                { label: 'Quien envía es del propio grupo', data: D.e3_devuelve_propio, borderColor: PROPIO, backgroundColor: PROPIO },
+                { label: 'Quien envía es del otro grupo', data: D.e3_devuelve_otro, borderColor: OTRO, backgroundColor: OTRO },
+            ],
+        },
+        options: { scales: { y: { beginAtZero: true, suggestedMax: 100, title: { display: true, text: '% devuelto' } } } },
+    });
+
+    // Recarga automática (se recuerda mientras la pestaña esté abierta)
+    const auto = document.getElementById('auto');
+    auto.checked = sessionStorage.getItem('informe_auto') === '1';
+    auto.addEventListener('change', () => sessionStorage.setItem('informe_auto', auto.checked ? '1' : '0'));
+    setInterval(() => { if (auto.checked) location.reload(); }, 10000);
+</script>

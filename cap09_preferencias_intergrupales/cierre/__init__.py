@@ -424,6 +424,97 @@ OBLIGATORIAS_CUESTIONARIO = dict(
     claridad='Elige una de las opciones.',
 )
 
+# INFORME PARA EL DOCENTE (pestaña «Report» del panel de la sesión)
+
+def promedio(valores):
+    """Media de una lista sin vacíos; None si no hay datos."""
+    valores = [v for v in valores if v is not None]
+    return round(sum(valores) / len(valores), 1) if valores else None
+
+
+def vars_for_admin_report(subsession: Subsession):
+    """
+    Resumen de la sesión para el docente. Se calcula cada vez que se abre o se recarga
+    la pestaña, así que muestra también las respuestas de una sesión en curso.
+    """
+    config = subsession.session.config
+    etiqueta = config['etiqueta_moneda']
+    jugadores = [p for p in subsession.get_players() if p.participant.vars.get('consentimiento')]
+    niveles = leer_niveles(config)
+    multiplicador = config['multiplicador_confianza']
+
+    # Participantes por grupo y cuántos terminaron
+    nombres = ['Klee', 'Kandinsky']
+    por_grupo = {g: len([p for p in jugadores if grupo(p) == g]) for g in nombres}
+    terminaron = len([p for p in jugadores if p.field_maybe_none('claridad') is not None])
+
+    # Escenario 1: en la situación mixta, cuánto se da a cada persona
+    e1_propio = promedio([dato(p, 'espectador', 'espectador_mixto_propio') for p in jugadores])
+    e1_otro = promedio([dato(p, 'espectador', 'espectador_mixto_otro') for p in jugadores])
+    
+    # Escenario 1: cuando las dos personas son del mismo grupo, qué tan desigual es el reparto
+    # (diferencia entre lo que reciben las dos, sin importar a cuál le dio más)
+    def diferencia(p, caso):
+        uno = dato(p, 'espectador', f'espectador_{caso}_1')
+        dos = dato(p, 'espectador', f'espectador_{caso}_2')
+        return abs(uno - dos) if uno is not None and dos is not None else None
+
+    e1_dif_propio = promedio([diferencia(p, 'propio_propio') for p in jugadores])
+    e1_dif_otro = promedio([diferencia(p, 'otro_otro') for p in jugadores])
+
+    # Escenario 2: cuánto se da en el dictador según el grupo de la otra persona
+    e2_propio = promedio([dato(p, 'dictador', 'dict_propio_cedido') for p in jugadores])
+    e2_otro = promedio([dato(p, 'dictador', 'dict_otro_cedido') for p in jugadores])
+
+    # Escenario 3: cuánto se envía y qué porcentaje se devuelve en cada monto
+    e3_envio_propio = promedio([dato(p, 'confianza_estrategica', 'conf_emisor_propio') for p in jugadores])
+    e3_envio_otro = promedio([dato(p, 'confianza_estrategica', 'conf_emisor_otro') for p in jugadores])
+    montos, devuelve_propio, devuelve_otro = [], [], []
+    for i, nivel in enumerate(niveles, start=1):
+        if nivel == 0:
+            continue
+        recibido = nivel * multiplicador
+        montos.append(nivel)
+        for g, lista in [('propio', devuelve_propio), ('otro', devuelve_otro)]:
+            media = promedio([dato(p, 'confianza_estrategica', f'conf_receptor_{g}_{i}') for p in jugadores])
+            lista.append(round(100 * media / recibido, 1) if media is not None else None)
+
+    # Escenario 4: predicción media frente a la devolución media real (nivel de referencia)
+    casilla = niveles.index(config['nivel_referencia_creencias']) + 1
+    e4_pred_propio = promedio([dato(p, 'creencias', 'creencias_propio') for p in jugadores])
+    e4_pred_otro = promedio([dato(p, 'creencias', 'creencias_otro') for p in jugadores])
+    e4_real_propio = promedio([dato(p, 'confianza_estrategica', f'conf_receptor_propio_{casilla}') for p in jugadores])
+    e4_real_otro = promedio([dato(p, 'confianza_estrategica', f'conf_receptor_otro_{casilla}') for p in jugadores])
+
+    # Identificación con el grupo: cuántas personas eligieron cada valor de 1 a 7
+    identificacion = [len([p for p in jugadores if p.field_maybe_none('identificacion_grupo') == v])
+                      for v in range(1, 8)]
+
+    sorteado = next((p.field_maybe_none('escenario_sorteado') for p in jugadores
+                     if p.field_maybe_none('escenario_sorteado')), None)
+
+    return dict(
+        etiqueta=etiqueta,
+        etiqueta_may=etiqueta.capitalize(),
+        n=len(jugadores),
+        por_grupo=por_grupo,
+        terminaron=terminaron,
+        escenario_sorteado=f'{sorteado}: {C.ESCENARIOS[sorteado]}' if sorteado else 'Todavía no (se sortea cuando todos terminan)',
+        datos_graficos=dict(
+            e1=[e1_propio, e1_otro],
+            e1_diferencia=[e1_dif_propio, e1_dif_otro],
+            e2=[e2_propio, e2_otro],
+            e3_envio=[e3_envio_propio, e3_envio_otro],
+            e3_montos=montos,
+            e3_devuelve_propio=devuelve_propio,
+            e3_devuelve_otro=devuelve_otro,
+            e4_prediccion=[e4_pred_propio, e4_pred_otro],
+            e4_real=[e4_real_propio, e4_real_otro],
+            identificacion=identificacion,
+        ),
+        dotaciones=dict(e1=config['dotacion_espectador'], e2=config['dotacion_dictador'],
+                        e3=config['dotacion_confianza'], e4=config['nivel_referencia_creencias'] * multiplicador),
+    )
 
 class Identificacion(Page):
     form_model = 'player'
