@@ -26,7 +26,11 @@ SESSION_CONFIG_DEFAULTS = dict(
 )
 
 ROOMS = [
-    dict(name='aula', display_name='Aula de clase'),
+    dict(name='aula_1', display_name='Aula 1'),
+    dict(name='aula_2', display_name='Aula 2'),
+    dict(name='aula_3', display_name='Aula 3'),
+    dict(name='aula_4', display_name='Aula 4'),
+    dict(name='aula_5', display_name='Aula 5'),
 ]
 
 PARTICIPANT_FIELDS = ['consentimiento', 'en_juego']
