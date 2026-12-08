@@ -25,6 +25,10 @@ SESSION_CONFIG_DEFAULTS = dict(
     real_world_currency_per_point=1.00, participation_fee=0.00, doc=""
 )
 
+ROOMS = [
+    dict(name='aula', display_name='Aula de clase'),
+]
+
 PARTICIPANT_FIELDS = ['consentimiento', 'en_juego']
 SESSION_FIELDS = []
 
