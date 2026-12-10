@@ -1,0 +1,14 @@
+{{ extends "global/Page.html" }}
+{{ block title }}Escenario {{ numero }}: ¿Qué debería hacerse?
+<span style="display:block; font-size:1rem; font-weight:400; color:#999; margin-top:.3rem;">Parte 1 de 2 · Tu opinión</span>{{ endblock }}
+{{ block content }}
+
+{{ include "normas/Situacion.html" }}
+
+<p>No te pedimos qué harías tú, ni qué crees que hará esa persona, sino <b>qué consideras
+tú que debería hacer</b>.</p>
+
+{{ formfields }}
+
+{{ next_button }}
+{{ endblock }}

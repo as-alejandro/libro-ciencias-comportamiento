@@ -2,18 +2,19 @@
 {{ block title }}Cómo funciona{{ endblock }}
 {{ block content }}
 
-<p>En esta actividad vas a ver una situación en la que una persona reparte
+<p>En esta actividad vas a ver una situación en la que <b>una persona reparte
 {{ session.config.dotacion }} {{ session.config.etiqueta_moneda }} entre ella misma
-y otra persona.</p>
+y otra persona</b>.</p>
 
-<p>Primero te vamos a pedir tu opinión sobre esa situación y algunas predicciones
-sobre lo que han respondido los demás participantes de esta sesión. Después tomarás
-tú una decisión real en esa misma situación.</p>
+<p>La actividad tiene <b>{{ numero_escenarios }} escenarios</b>. En {{ escenarios_creencias }}
+de ellos te vamos a pedir <b>tu opinión</b> sobre esa situación y algunas
+<b>predicciones</b> sobre lo que responden y hacen los demás participantes de esta
+sesión. En el otro tomarás tú <b>una decisión real</b> en esa misma situación.</p>
 
-<p>Algunas de tus respuestas pueden hacerte ganar {{ session.config.etiqueta_moneda }}.
+<p>Algunas de tus respuestas pueden hacerte <b>ganar {{ session.config.etiqueta_moneda }}</b>.
 En cada caso te explicaremos cómo antes de que respondas.</p>
 
-<p>No vas a ver en ningún momento lo que han respondido los demás hasta que la
+<p><b>No vas a ver</b> en ningún momento lo que han respondido los demás hasta que la
 actividad termine.</p>
 
 {{ next_button }}

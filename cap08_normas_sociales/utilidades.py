@@ -1,8 +1,8 @@
 """
 Funciones comunes a todas las apps del capítulo 8.
 """
+import random
 import time
-
 
 def iniciar_cronometro(player, nombre):
     """Guarda el momento en que el participante abre una pantalla."""
@@ -18,7 +18,15 @@ def segundos_transcurridos(player, nombre):
         return None
     return round(time.time() - inicio)
 
-
+def en_orden_aleatorio(player, pregunta, opciones):
+    """
+    Baraja las opciones de una pregunta de control. Para un mismo participante el
+    orden es siempre el mismo, así no cambia cada vez que reintenta.
+    """
+    azar = random.Random(f'{player.participant.code}-{pregunta}')
+    opciones = list(opciones)
+    azar.shuffle(opciones)
+    return opciones
 
 def leer_repartos(config):
     """

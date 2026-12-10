@@ -6,7 +6,7 @@ SESSION_CONFIGS = [
         display_name='Normas sociales',
         doc="""
         <b>Valores posibles de los parámetros</b> (escríbelos exactamente así, sin tildes):<br>
-        <b>incentivos:</b> hipotetico · puntos · monetario<br>
+        <b>incentivos:</b> puntos · monetario<br>
         <b>marco:</b> ganada · asignada · aleatorio<br>
         <b>metodo:</b> bx · kw · ambos · aleatorio<br>
         <b>orden_metodo:</b> bx_kw · kw_bx · aleatorio (solo cuenta si metodo = ambos)<br>

@@ -1,0 +1,14 @@
+{{ extends "global/Page.html" }}
+{{ block title }}Escenario {{ numero }}: ¿Qué harán los demás?{{ endblock }}
+{{ block content }}
+
+{{ include "normas/ExplicacionEE.html" }}
+
+<div class="control">
+    <p class="control-titulo">Comprueba que lo entendiste</p>
+    {{ formfields }}
+</div>
+
+{{ next_button }}
+{{ include "normas/estilo_control.html" }}
+{{ endblock }}

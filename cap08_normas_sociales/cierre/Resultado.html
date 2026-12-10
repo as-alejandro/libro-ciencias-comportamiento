@@ -2,16 +2,26 @@
 {{ block title }}Resultado{{ endblock }}
 {{ block content }}
 
-{{ if not hipotetico }}
-    {{ if player.seleccionado_pago }}
-        <p>Has sido seleccionado para el pago. La tarea sorteada ha sido
-        <b>{{ nombre_tarea }}</b> y has ganado <b>{{ player.ganancia_fichas }}
-        {{ session.config.etiqueta_moneda }}</b>{{ if monetario }}, equivalentes a
-        <b>{{ ganancia_local }} {{ session.config.moneda_local }}</b>{{ endif }}.</p>
-    {{ else }}
-        <p>En esta ocasión no has sido seleccionado para el pago. Habrías ganado
-        {{ player.ganancia_fichas }} {{ session.config.etiqueta_moneda }}.</p>
-    {{ endif }}
+{{ if player.seleccionado_pago }}
+<p>Has sido <b>seleccionado para el pago</b>. La tarea sorteada ha sido
+<b>{{ nombre_tarea }}</b> y en ella ganaste <b>{{ player.ganancia_fichas }}
+{{ session.config.etiqueta_moneda }}</b>.</p>
+{{ else }}
+<p>En esta ocasión no has sido seleccionado para el pago. Con la tarea sorteada,
+{{ nombre_tarea }}, habrías ganado {{ player.ganancia_fichas }}
+{{ session.config.etiqueta_moneda }}.</p>
+{{ endif }}
+
+{{ if player.recibido_fichas }}
+<p>{{ if player.seleccionado_pago }}Además{{ else }}Sin embargo{{ endif }}, otro
+participante fue seleccionado para el pago con su decisión de reparto, y tú eras la
+persona que recibía: <b>te dio {{ player.recibido_fichas }}
+{{ session.config.etiqueta_moneda }}</b>.</p>
+{{ endif }}
+
+{{ if player.seleccionado_pago or player.recibido_fichas }}
+<p>En total cobras <b>{{ player.pago_total_fichas }} {{ session.config.etiqueta_moneda }}</b>{{ if monetario }},
+equivalentes a <b>{{ ganancia_local }} {{ session.config.moneda_local }}</b>{{ endif }}.</p>
 {{ endif }}
 
 <p>Gracias por participar. Tu profesora o profesor comentará en clase los resultados

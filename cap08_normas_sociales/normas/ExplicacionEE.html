@@ -1,0 +1,20 @@
+{{ if participant.orden_bloques == 'norma_primero' }}
+<p>Dentro de un momento, todos los participantes de esta sesión, tú incluido, van a
+<b>tomar la decisión real</b> en la situación que acabas de evaluar.</p>
+
+<p>Vas a repartir <b>10 fichas</b> entre las opciones según <b>cuántas personas de cada 10
+crees que elegirán cada reparto</b>. Las fichas tienen que sumar exactamente 10.</p>
+{{ else }}
+<p>Todos los participantes de esta sesión, tú incluido, <b>acaban de tomar la decisión
+real</b> en la situación que has evaluado.</p>
+
+<p>Vas a repartir <b>10 fichas</b> entre las opciones según <b>cuántas personas de cada 10
+crees que eligieron cada reparto</b>. Las fichas tienen que sumar exactamente 10.</p>
+{{ endif }}
+
+<p>Fíjate en que ahora <b>no te preguntamos qué está bien, sino qué va a pasar</b>.</p>
+
+<p>Para calcular tu pago, al terminar la sesión elegiremos al azar uno de los repartos y
+<b>compararemos tu predicción con lo que de verdad eligió el resto del grupo</b>. Si
+aciertas, con un margen de {{ session.config.tolerancia_prediccion }},
+<b>ganas {{ session.config.pago_ee }} {{ session.config.etiqueta_moneda }}</b>.</p>

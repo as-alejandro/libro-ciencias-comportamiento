@@ -38,13 +38,7 @@ class Player(BasePlayer):
     semestre = models.StringField(label='Semestre', blank=True)
     claridad = models.IntegerField(
         label='¿Qué tan claras te parecieron las instrucciones de la actividad?',
-        choices=[
-            [1, '1 · Nada claras'],
-            [2, '2'],
-            [3, '3'],
-            [4, '4'],
-            [5, '5 · Muy claras'],
-        ],
+        choices=[1, 2, 3, 4, 5],  # las anclas («Nada claras», «Muy claras») van en la plantilla
         widget=widgets.RadioSelectHorizontal,
     )
     comentario = models.LongStringField(
@@ -56,10 +50,13 @@ class Player(BasePlayer):
     seleccionado_pago = models.BooleanField(blank=True)
     tarea_pagada = models.StringField(blank=True)
     kw_accion_sorteada = models.IntegerField(blank=True)
-    pareja_id = models.StringField(blank=True)
-    ganancia_fichas = models.IntegerField(blank=True)
+    pareja_id = models.StringField(blank=True)  # a quién le llega su decisión de reparto
+    ganancia_fichas = models.IntegerField(blank=True)  # lo que ganó en su tarea sorteada
+    # Como receptor: lo que le dio quien le repartió, si esa persona cobró con su decisión
+    recibido_de = models.StringField(blank=True)
+    recibido_fichas = models.IntegerField(initial=0)
+    pago_total_fichas = models.IntegerField(blank=True)  # lo que cobra de verdad
     ganancia_local = models.FloatField(blank=True)
-
 
 # FUNCIONES
 
@@ -118,10 +115,12 @@ def calcular_pagos(subsession: Subsession):
     #    Así nadie queda sin pareja, aunque el número sea impar.
     orden = jugadores[:]
     random.shuffle(orden)
+    receptor_de = {}
     for i, p in enumerate(orden):
         receptor = orden[(i + 1) % len(orden)]
         if receptor != p:
             p.pareja_id = receptor.participant.code
+            receptor_de[p] = receptor
 
     for p in jugadores:
         mio = normas[p.id_in_subsession]
@@ -165,9 +164,22 @@ def calcular_pagos(subsession: Subsession):
             ganancia = queda
 
         p.ganancia_fichas = ganancia
-        if config['incentivos'] == 'monetario':
-            p.ganancia_local = ganancia * config['tasa_cambio']
 
+    # 3. Receptor real: si alguien cobra con su decisión, su pareja cobra lo que le dio,
+    #    aunque no haya sido seleccionada para el pago.
+    for p in pagados:
+        if p.tarea_pagada == 'decision' and p in receptor_de:
+            queda, da = repartos[respuesta(normas[p.id_in_subsession], 'decision') - 1]
+            receptor = receptor_de[p]
+            receptor.recibido_de = p.participant.code
+            receptor.recibido_fichas = da
+
+    # 4. Lo que cobra cada uno: lo de su tarea (si fue seleccionado) más lo que recibió
+    for p in jugadores:
+        propio = p.ganancia_fichas if p.seleccionado_pago else 0
+        p.pago_total_fichas = propio + p.recibido_fichas
+        if config['incentivos'] == 'monetario':
+            p.ganancia_local = p.pago_total_fichas * config['tasa_cambio']
 
 # PÁGINAS
 
@@ -201,7 +213,6 @@ class Resultado(Page):
         config = player.session.config
         ganancia_local = player.field_maybe_none('ganancia_local')
         return dict(
-            hipotetico=config['incentivos'] == 'hipotetico',
             monetario=config['incentivos'] == 'monetario',
             nombre_tarea=C.NOMBRES_TAREAS.get(player.field_maybe_none('tarea_pagada'), ''),
             ganancia_local=f'{ganancia_local:,.0f}'.replace(',', '.') if ganancia_local is not None else '',

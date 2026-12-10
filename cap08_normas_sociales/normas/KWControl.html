@@ -1,0 +1,24 @@
+{{ extends "global/Page.html" }}
+{{ block title }}Escenario {{ numero }}: ¿Qué tan apropiado es cada reparto?{{ endblock }}
+{{ block content }}
+
+{{ include "normas/Situacion.html" }}
+
+<p>En la siguiente pantalla vas a indicar, <b>para cada uno de los repartos posibles</b>, si
+te parece {{ escala_texto }}.</p>
+
+<p>Por apropiado entendemos aquello que <b>la mayoría de la gente consideraría la conducta
+correcta o aceptable</b> en esta situación, y no lo que tú harías.</p>
+
+<p>Al terminar la sesión <b>elegiremos al azar uno de los repartos</b>. Si tu calificación
+de ese reparto <b>coincide con la que más se repitió entre los demás participantes</b>,
+<b>ganas {{ session.config.pago_kw }} {{ session.config.etiqueta_moneda }}</b>.</p>
+
+<div class="control">
+    <p class="control-titulo">Comprueba que lo entendiste</p>
+    {{ formfields }}
+</div>
+
+{{ next_button }}
+{{ include "normas/estilo_control.html" }}
+{{ endblock }}

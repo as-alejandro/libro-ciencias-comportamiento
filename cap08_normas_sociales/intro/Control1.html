@@ -1,10 +1,14 @@
 {{ extends "global/Page.html" }}
-{{ block title }}Comprueba que lo has entendido{{ endblock }}
+{{ block title }}Antes de empezar{{ endblock }}
 {{ block content }}
 
 <p>Antes de empezar, responde estas dos preguntas sobre cómo funciona la actividad.</p>
 
-{{ formfields }}
+<div class="control">
+    <p class="control-titulo">Comprueba que lo entendiste</p>
+    {{ formfields }}
+</div>
 
 {{ next_button }}
+{{ include "normas/estilo_control.html" }}
 {{ endblock }}

@@ -1,12 +1,13 @@
 from otree.api import *
 from utilidades import (
-    iniciar_cronometro, segundos_transcurridos, leer_repartos, ESCALAS_KW, valor_kw
+    iniciar_cronometro, segundos_transcurridos, leer_repartos, ESCALAS_KW, valor_kw,
+    en_orden_aleatorio,
 )
 
-
 doc = """
-Capítulo 8. Normas sociales. App 3: medición de la norma (BX y KW),
-expectativas empíricas y decisión real, en el orden asignado a cada participante.
+Capítulo 8. Normas sociales. App 3: los escenarios.
+Norma con BX y/o KW, expectativas empíricas y decisión real, cada uno como un escenario
+numerado, en el orden asignado a cada participante (orden_metodo y orden_bloques).
 """
 
 
@@ -48,14 +49,20 @@ class Player(BasePlayer):
     # Método BX: control de comprensión 2
     control2_bx = models.IntegerField(
         label='En la siguiente pantalla vas a repartir 10 fichas. ¿Qué tienes que predecir?',
-        choices=[
-            [1, 'Qué reparto me parece apropiado a mí'],
-            [2, 'Qué reparto elegirán los demás cuando decidan de verdad'],
-            [3, 'Cuántos participantes eligieron cada reparto como el apropiado'],
-        ],
         widget=widgets.RadioSelect,
     )
     control2_intentos = models.IntegerField(initial=0)
+        # Tiempo en las pantallas de explicación con control (incluye leer la explicación)
+    bx_control_segundos = models.IntegerField(blank=True)
+    kw_control_segundos = models.IntegerField(blank=True)
+    ee_control_segundos = models.IntegerField(blank=True)
+
+    # Expectativas: control de comprensión (solo para quien no pasó por BX)
+    control_ee = models.IntegerField(
+        label='En la siguiente pantalla vas a repartir 10 fichas. ¿Qué tienes que predecir?',
+        widget=widgets.RadioSelect,
+    )
+    control_ee_intentos = models.IntegerField(initial=0)
 
     # Método BX: expectativa normativa (predicción de lo que respondieron los demás)
     bx_pred_1 = prediccion()
@@ -218,27 +225,88 @@ def comprobar_suma_10(values, campos):
     return None
 
 
+def control2_bx_choices(player: Player):
+    return en_orden_aleatorio(player, 'control2_bx', [
+        [1, 'Qué reparto me parece apropiado a mí'],
+        [2, 'Qué reparto elegirán los demás cuando decidan de verdad'],
+        [3, 'Cuántos participantes eligieron cada reparto como el apropiado'],
+    ])
+
+
+def control2_kw_choices(player: Player):
+    return en_orden_aleatorio(player, 'control2_kw', [
+        [1, 'Que yo lo elegiría si estuviera en esa situación'],
+        [2, 'Que la mayoría de la gente lo consideraría correcto o aceptable'],
+        [3, 'Que la mayoría de la gente lo elegiría si estuviera en esa situación'],
+    ])
+
+
+def control_ee_choices(player: Player):
+    tiempo = 'elegirán' if player.participant.orden_bloques == 'norma_primero' else 'eligieron'
+    return en_orden_aleatorio(player, 'control_ee', [
+        [1, 'Qué reparto me parece apropiado a mí'],
+        [2, f'Cuántas personas de cada 10 {tiempo} cada reparto en su decisión real'],
+        [3, 'Cuántas personas de cada 10 consideran apropiado cada reparto'],
+    ])
+
+def escenarios(player: Player):
+    """
+    Lista de los escenarios de este participante, en orden. Por ejemplo:
+    ['bx', 'kw', 'ee', 'decision'] o ['decision', 'kw', 'ee'].
+    """
+    metodo = player.participant.metodo
+    if metodo == 'ambos':
+        normas = ['bx', 'kw'] if player.participant.orden_metodo == 'bx_kw' else ['kw', 'bx']
+    else:
+        normas = [metodo]
+    if player.participant.orden_bloques == 'norma_primero':
+        return normas + ['ee', 'decision']
+    return ['decision'] + normas + ['ee']
+
+
+def numero(player: Player, escenario):
+    """Número del escenario para este participante (1, 2, 3...)."""
+    return escenarios(player).index(escenario) + 1
+
+
+def textos_repartos(player: Player):
+    return [texto for numero, texto in opciones_reparto(player)]
+
+
 # PÁGINAS
 
+# --- Escenario BX: ¿Qué debería hacerse? -----------------------------------------
 
-class BXPersonal(Page):
+class BXOpinion(Page):
+    """Parte 1 de 2: la situación y la opinión personal."""
     form_model = 'player'
     form_fields = ['bx_norma_personal']
-    template_name = 'normas/BXPersonal.html'
+    template_name = 'normas/BXOpinion.html'
 
     @staticmethod
     def vars_for_template(player: Player):
         iniciar_cronometro(player, 'bx_personal')
-        return dict(opciones=[texto for numero, texto in opciones_reparto(player)])
+        return dict(numero=numero(player, 'bx'), opciones=textos_repartos(player))
 
     @staticmethod
     def before_next_page(player: Player, timeout_happened):
         player.bx_personal_segundos = segundos_transcurridos(player, 'bx_personal')
 
-class Control2BX(Page):
+
+class BXControl(Page):
+    """Parte 2 de 2: explicación de la predicción y de su pago, y control."""
     form_model = 'player'
     form_fields = ['control2_bx']
-    template_name = 'normas/Control2BX.html'
+    template_name = 'normas/BXControl.html'
+
+    @staticmethod
+    def vars_for_template(player: Player):
+        iniciar_cronometro(player, 'bx_control')
+        return dict(numero=numero(player, 'bx'))
+
+    @staticmethod
+    def before_next_page(player: Player, timeout_happened):
+        player.bx_control_segundos = segundos_transcurridos(player, 'bx_control')
 
     @staticmethod
     def error_message(player: Player, values):
@@ -250,6 +318,7 @@ class Control2BX(Page):
 
 
 class BXPrediccion(Page):
+    """Parte 2 de 2: la predicción."""
     form_model = 'player'
     template_name = 'normas/BXPrediccion.html'
 
@@ -261,8 +330,7 @@ class BXPrediccion(Page):
     def vars_for_template(player: Player):
         iniciar_cronometro(player, 'bx_prediccion')
         campos = campos_prediccion(player, 'bx_pred')
-        textos = [texto for numero, texto in opciones_reparto(player)]
-        return dict(filas=list(zip(campos, textos)))
+        return dict(numero=numero(player, 'bx'), filas=list(zip(campos, textos_repartos(player))))
 
     @staticmethod
     def error_message(player: Player, values):
@@ -273,10 +341,29 @@ class BXPrediccion(Page):
         player.bx_segundos = segundos_transcurridos(player, 'bx_prediccion')
         player.bx_moda_predicha = moda_predicha(player, 'bx_pred')
 
-class Control2KW(Page):
+
+# --- Escenario KW: ¿Qué tan apropiado es cada reparto? ---------------------------
+
+def escala_en_texto(player: Player):
+    etiquetas = [e.lower() for e in ESCALAS_KW[player.session.config['categorias_kw']]]
+    return ', '.join(etiquetas[:-1]) + ' o ' + etiquetas[-1]
+
+
+class KWControl(Page):
+    """La situación, qué significa «apropiado», cómo se paga, y control."""
     form_model = 'player'
     form_fields = ['control2_kw']
-    template_name = 'normas/Control2KW.html'
+    template_name = 'normas/KWControl.html'
+
+    @staticmethod
+    def vars_for_template(player: Player):
+        iniciar_cronometro(player, 'kw_control')
+        return dict(numero=numero(player, 'kw'), opciones=textos_repartos(player),
+                    escala_texto=escala_en_texto(player))
+
+    @staticmethod
+    def before_next_page(player: Player, timeout_happened):
+        player.kw_control_segundos = segundos_transcurridos(player, 'kw_control')
 
     @staticmethod
     def error_message(player: Player, values):
@@ -299,13 +386,8 @@ class KWCalificacion(Page):
     def vars_for_template(player: Player):
         iniciar_cronometro(player, 'kw_calificacion')
         campos = campos_prediccion(player, 'kw_calif')
-        textos = [texto for numero, texto in opciones_reparto(player)]
-        etiquetas = [e.lower() for e in ESCALAS_KW[player.session.config['categorias_kw']]]
-        return dict(
-            filas=list(zip(campos, textos)),
-            opciones=textos,
-            escala_texto=', '.join(etiquetas[:-1]) + ' o ' + etiquetas[-1],
-        )
+        return dict(numero=numero(player, 'kw'), filas=list(zip(campos, textos_repartos(player))),
+                    escala_texto=escala_en_texto(player))
 
     @staticmethod
     def error_message(player: Player, values):
@@ -321,63 +403,32 @@ class KWCalificacion(Page):
             categoria = getattr(player, campo)
             setattr(player, campo + '_num', valor_kw(categoria, k))
 
-class Control2KWAntesPrimero(Control2KW):
+
+# --- Escenario de expectativas: ¿Qué harán los demás? ---------------------------
+
+class EEControl(Page):
+    """Explicación y control. Solo para quien no pasó por BX, que ya practicó repartir 10 fichas."""
+    form_model = 'player'
+    form_fields = ['control_ee']
+    template_name = 'normas/EEControl.html'
+
     @staticmethod
-    def is_displayed(player: Player):
-        return kw_en_posicion(player, 'antes', 'primero')
+    def vars_for_template(player: Player):
+        iniciar_cronometro(player, 'ee_control')
+        return dict(numero=numero(player, 'ee'))
 
-
-class KWCalificacionAntesPrimero(KWCalificacion):
     @staticmethod
-    def is_displayed(player: Player):
-        return kw_en_posicion(player, 'antes', 'primero')
-
-
-class Control2KWAntesSegundo(Control2KW):
+    def before_next_page(player: Player, timeout_happened):
+        player.ee_control_segundos = segundos_transcurridos(player, 'ee_control')
+        
     @staticmethod
-    def is_displayed(player: Player):
-        return kw_en_posicion(player, 'antes', 'segundo')
+    def error_message(player: Player, values):
+        player.control_ee_intentos = (player.field_maybe_none('control_ee_intentos') or 0) + 1
+        if not player.session.config['exigir_controles']:
+            return None
+        if values['control_ee'] != 2:
+            return dict(control_ee='Esta respuesta no es correcta. Vuelve a intentarlo.')
 
-
-class KWCalificacionAntesSegundo(KWCalificacion):
-    @staticmethod
-    def is_displayed(player: Player):
-        return kw_en_posicion(player, 'antes', 'segundo')
-
-
-class Control2KWDespuesPrimero(Control2KW):
-    @staticmethod
-    def is_displayed(player: Player):
-        return kw_en_posicion(player, 'despues', 'primero')
-
-
-class KWCalificacionDespuesPrimero(KWCalificacion):
-    @staticmethod
-    def is_displayed(player: Player):
-        return kw_en_posicion(player, 'despues', 'primero')
-
-
-class Control2KWDespuesSegundo(Control2KW):
-    @staticmethod
-    def is_displayed(player: Player):
-        return kw_en_posicion(player, 'despues', 'segundo')
-
-
-class KWCalificacionDespuesSegundo(KWCalificacion):
-    @staticmethod
-    def is_displayed(player: Player):
-        return kw_en_posicion(player, 'despues', 'segundo')
-
-class BXPersonalAntes(BXPersonal):
-    @staticmethod
-    def is_displayed(player: Player):
-        return bloque_norma_aqui(player, 'antes') and usa_metodo(player, 'bx')
-
-
-class BXPersonalDespues(BXPersonal):
-    @staticmethod
-    def is_displayed(player: Player):
-        return bloque_norma_aqui(player, 'despues') and usa_metodo(player, 'bx')
 
 class Expectativas(Page):
     form_model = 'player'
@@ -391,8 +442,7 @@ class Expectativas(Page):
     def vars_for_template(player: Player):
         iniciar_cronometro(player, 'expectativas')
         campos = campos_prediccion(player, 'ee')
-        textos = [texto for numero, texto in opciones_reparto(player)]
-        return dict(filas=list(zip(campos, textos)))
+        return dict(numero=numero(player, 'ee'), filas=list(zip(campos, textos_repartos(player))))
 
     @staticmethod
     def error_message(player: Player, values):
@@ -402,41 +452,8 @@ class Expectativas(Page):
     def before_next_page(player: Player, timeout_happened):
         player.ee_segundos = segundos_transcurridos(player, 'expectativas')
 
-class Control2BXAntes(Control2BX):
-    @staticmethod
-    def is_displayed(player: Player):
-        return bloque_norma_aqui(player, 'antes') and usa_metodo(player, 'bx')
 
-
-class Control2BXDespues(Control2BX):
-    @staticmethod
-    def is_displayed(player: Player):
-        return bloque_norma_aqui(player, 'despues') and usa_metodo(player, 'bx')
-
-
-class BXPrediccionAntes(BXPrediccion):
-    @staticmethod
-    def is_displayed(player: Player):
-        return bloque_norma_aqui(player, 'antes') and usa_metodo(player, 'bx')
-
-
-class BXPrediccionDespues(BXPrediccion):
-    @staticmethod
-    def is_displayed(player: Player):
-        return bloque_norma_aqui(player, 'despues') and usa_metodo(player, 'bx')
-
-class ExpectativasAntes(Expectativas):
-    """Expectativas cuando la norma se mide antes de decidir."""
-    @staticmethod
-    def is_displayed(player: Player):
-        return bloque_norma_aqui(player, 'antes')
-
-
-class ExpectativasDespues(Expectativas):
-    """Expectativas cuando la norma se mide después de decidir."""
-    @staticmethod
-    def is_displayed(player: Player):
-        return bloque_norma_aqui(player, 'despues')
+# --- Escenario de la decisión: Ahora decides tú ---------------------------------
 
 class Decision(Page):
     form_model = 'player'
@@ -449,32 +466,143 @@ class Decision(Page):
     @staticmethod
     def vars_for_template(player: Player):
         iniciar_cronometro(player, 'decision')
-        return dict()
+        return dict(numero=numero(player, 'decision'))
 
     @staticmethod
     def before_next_page(player: Player, timeout_happened):
         player.decision_segundos = segundos_transcurridos(player, 'decision')
 
 
+# --- Cuándo se muestra cada pantalla --------------------------------------------
+# Antes o después de la decisión (orden_bloques), y KW antes o después de BX (orden_metodo).
+
+def toca_bx(player, momento):
+    return bloque_norma_aqui(player, momento) and usa_metodo(player, 'bx')
+
+
+def toca_ee_control(player, momento):
+    return bloque_norma_aqui(player, momento) and not usa_metodo(player, 'bx')
+
+
+class KWControlAntesPrimero(KWControl):
+    @staticmethod
+    def is_displayed(player: Player):
+        return kw_en_posicion(player, 'antes', 'primero')
+
+
+class KWCalificacionAntesPrimero(KWCalificacion):
+    @staticmethod
+    def is_displayed(player: Player):
+        return kw_en_posicion(player, 'antes', 'primero')
+
+
+class BXOpinionAntes(BXOpinion):
+    @staticmethod
+    def is_displayed(player: Player):
+        return toca_bx(player, 'antes')
+
+
+class BXControlAntes(BXControl):
+    @staticmethod
+    def is_displayed(player: Player):
+        return toca_bx(player, 'antes')
+
+
+class BXPrediccionAntes(BXPrediccion):
+    @staticmethod
+    def is_displayed(player: Player):
+        return toca_bx(player, 'antes')
+
+
+class KWControlAntesSegundo(KWControl):
+    @staticmethod
+    def is_displayed(player: Player):
+        return kw_en_posicion(player, 'antes', 'segundo')
+
+
+class KWCalificacionAntesSegundo(KWCalificacion):
+    @staticmethod
+    def is_displayed(player: Player):
+        return kw_en_posicion(player, 'antes', 'segundo')
+
+
+class EEControlAntes(EEControl):
+    @staticmethod
+    def is_displayed(player: Player):
+        return toca_ee_control(player, 'antes')
+
+
+class ExpectativasAntes(Expectativas):
+    @staticmethod
+    def is_displayed(player: Player):
+        return bloque_norma_aqui(player, 'antes')
+
+
+class KWControlDespuesPrimero(KWControl):
+    @staticmethod
+    def is_displayed(player: Player):
+        return kw_en_posicion(player, 'despues', 'primero')
+
+
+class KWCalificacionDespuesPrimero(KWCalificacion):
+    @staticmethod
+    def is_displayed(player: Player):
+        return kw_en_posicion(player, 'despues', 'primero')
+
+
+class BXOpinionDespues(BXOpinion):
+    @staticmethod
+    def is_displayed(player: Player):
+        return toca_bx(player, 'despues')
+
+
+class BXControlDespues(BXControl):
+    @staticmethod
+    def is_displayed(player: Player):
+        return toca_bx(player, 'despues')
+
+
+class BXPrediccionDespues(BXPrediccion):
+    @staticmethod
+    def is_displayed(player: Player):
+        return toca_bx(player, 'despues')
+
+
+class KWControlDespuesSegundo(KWControl):
+    @staticmethod
+    def is_displayed(player: Player):
+        return kw_en_posicion(player, 'despues', 'segundo')
+
+
+class KWCalificacionDespuesSegundo(KWCalificacion):
+    @staticmethod
+    def is_displayed(player: Player):
+        return kw_en_posicion(player, 'despues', 'segundo')
+
+
+class EEControlDespues(EEControl):
+    @staticmethod
+    def is_displayed(player: Player):
+        return toca_ee_control(player, 'despues')
+
+
+class ExpectativasDespues(Expectativas):
+    @staticmethod
+    def is_displayed(player: Player):
+        return bloque_norma_aqui(player, 'despues')
+
+
 page_sequence = [
-    # Bloque de creencias, si va antes de la decisión
-    Control2KWAntesPrimero,
-    KWCalificacionAntesPrimero,
-    BXPersonalAntes,
-    Control2BXAntes,
-    BXPrediccionAntes,
-    Control2KWAntesSegundo,
-    KWCalificacionAntesSegundo,
-    ExpectativasAntes,
-    # Decisión real
+    # Escenarios de creencias, si van antes de la decisión
+    KWControlAntesPrimero, KWCalificacionAntesPrimero,
+    BXOpinionAntes, BXControlAntes, BXPrediccionAntes,
+    KWControlAntesSegundo, KWCalificacionAntesSegundo,
+    EEControlAntes, ExpectativasAntes,
+    # Escenario de la decisión
     Decision,
-    # Bloque de creencias, si va después de la decisión
-    Control2KWDespuesPrimero,
-    KWCalificacionDespuesPrimero,
-    BXPersonalDespues,
-    Control2BXDespues,
-    BXPrediccionDespues,
-    Control2KWDespuesSegundo,
-    KWCalificacionDespuesSegundo,
-    ExpectativasDespues,
+    # Escenarios de creencias, si van después de la decisión
+    KWControlDespuesPrimero, KWCalificacionDespuesPrimero,
+    BXOpinionDespues, BXControlDespues, BXPrediccionDespues,
+    KWControlDespuesSegundo, KWCalificacionDespuesSegundo,
+    EEControlDespues, ExpectativasDespues,
 ]

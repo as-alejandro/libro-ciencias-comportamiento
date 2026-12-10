@@ -1,0 +1,24 @@
+{{ extends "global/Page.html" }}
+{{ block title }}Escenario {{ numero }}: ¿Qué debería hacerse?
+<span style="display:block; font-size:1rem; font-weight:400; color:#999; margin-top:.3rem;">Parte 2 de 2 · Lo que opinan los demás</span>{{ endblock }}
+{{ block content }}
+
+<p>Los demás participantes de esta sesión respondieron la misma pregunta que tú: <b>qué
+reparto consideran que debería elegir esa persona</b>.</p>
+
+<p>En la siguiente pantalla vas a <b>predecir qué respondieron</b>. Para eso vas a repartir
+<b>10 fichas</b> entre las opciones, según <b>cuántas personas de cada 10</b> crees que
+eligieron cada reparto como el apropiado. Las fichas tienen que sumar exactamente 10.</p>
+
+<p>Para calcular tu pago, <b>compararemos tu predicción con las respuestas del resto del
+grupo</b>. Si el reparto al que le des más fichas es el que más personas eligieron como
+el apropiado, <b>ganas {{ session.config.pago_bx }} {{ session.config.etiqueta_moneda }}</b>.</p>
+
+<div class="control">
+    <p class="control-titulo">Comprueba que lo entendiste</p>
+    {{ formfields }}
+</div>
+
+{{ next_button }}
+{{ include "normas/estilo_control.html" }}
+{{ endblock }}
