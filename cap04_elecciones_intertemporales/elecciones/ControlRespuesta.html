@@ -1,0 +1,11 @@
+{{ extends "global/Page.html" }}
+{{ block title }}La respuesta correcta{{ endblock }}
+{{ block content }}
+
+<p>Si la fila elegida en el sorteo es A: {{ texto_practica }} hoy, y B: {{ texto_b }}
+{{ texto_fecha_b }}, y elegiste B, <b>recibes {{ texto_b }} {{ texto_fecha_b }}</b>.</p>
+
+<p>Es decir, se paga la opción que elegiste en la fila sorteada, con su monto y su fecha.</p>
+
+{{ next_button }}
+{{ endblock }}

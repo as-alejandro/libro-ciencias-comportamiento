@@ -1,0 +1,25 @@
+{{ extends "global/Page.html" }}
+{{ block title }}Resultado{{ endblock }}
+{{ block content }}
+
+<p>Estas fueron tus decisiones:</p>
+<ul>
+{{ for r in resumen }}
+    <li>Tabla {{ r.posicion }}: {{ r.texto }}.</li>
+{{ endfor }}
+</ul>
+
+{{ if incentivo == 'hipotetico' }}
+<p>Las decisiones de esta actividad eran hipotéticas, así que no hay pago.</p>
+{{ elif ganador }}
+<p><b>Saliste sorteado.</b> La fila elegida fue la <b>fila {{ player.pago_fila }} de la tabla
+{{ pago_tabla }}</b>, en la que elegiste la <b>opción {{ player.pago_opcion }}</b>.</p>
+<p>{{ if incentivo == 'real' }}Recibirás <b>{{ pago_monto }}</b> {{ pago_fecha }}, por
+{{ session.config.medio_pago }}. En la siguiente pantalla te pedimos tus datos de pago.
+{{ else }}Recibes <b>{{ pago_monto }}</b> en puntos.{{ endif }}</p>
+{{ else }}
+<p>En esta ocasión no saliste sorteado.</p>
+{{ endif }}
+
+{{ next_button }}
+{{ endblock }}

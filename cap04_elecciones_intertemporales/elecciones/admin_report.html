@@ -1,0 +1,125 @@
+<!-- Informe para el docente: pestaña «Report» del panel de la sesión -->
+<style>
+    .informe h3 { font-size: 1.15rem; margin-top: 1.8rem; }
+    .informe .nota { color: #666; font-size: .9rem; }
+    .informe .grafico { max-width: 760px; }
+    .informe .cifras td, .informe .cifras th { padding: .3rem .8rem; }
+    .informe .aviso { background: #FFF4D6; border-radius: 6px; padding: .6rem .9rem; max-width: 760px; }
+</style>
+
+<div class="informe">
+
+<p>
+    <label><input type="checkbox" id="auto"> Actualizar automáticamente cada 10 segundos</label>
+    · <a href="javascript:location.reload()">Actualizar ahora</a>
+</p>
+
+<h3>La sesión</h3>
+<table class="cifras table table-sm" style="max-width: 560px">
+    <tr><th>Participantes que aceptaron</th><td>{{ n_participantes }}</td></tr>
+    <tr><th>Terminaron la actividad</th><td>{{ n_terminaron }}</td></tr>
+    {{ if not hipotetico }}
+    <tr><th>Personas sorteadas para el pago</th><td>{{ n_ganadores }}</td></tr>
+    <tr><th>Total a pagar</th><td>{{ total_pagar }}</td></tr>
+    {{ endif }}
+</table>
+
+{{ if sorteo_pendiente }}
+<p class="aviso">El sorteo se hace cuando todos los participantes llegan a la pantalla de espera.
+Si alguien no va a terminar, en la pestaña <b>Monitor</b> usa <b>«Advance slowest participants»</b>
+para cerrar la sesión y hacer el sorteo con quienes terminaron.</p>
+{{ endif }}
+
+<h3>% que elige B en cada fila</h3>
+<p class="nota">Una línea por tabla. Cada punto es el porcentaje de participantes que prefirió
+esperar (opción B) a ese interés anual. Entre paréntesis, cuántas personas respondieron la tabla.</p>
+<div class="grafico"><canvas id="g_curvas"></canvas></div>
+<p class="nota">
+{{ for c in datos.curvas }}{{ c.hoja }}: {{ c.multiples }} de {{ c.n }} cambiaron de opción más de una vez. {{ endfor }}
+</p>
+
+{{ if not hipotetico }}
+<h3>Pagos</h3>
+<p class="nota">Estos datos de pago <b>solo</b> aparecen aquí: no salen en la descarga de datos.
+Descarga la lista antes de cerrar o borrar la sesión.</p>
+{{ if ganadores }}
+<p>
+    <button type="button" class="btn btn-primary btn-sm" id="descargar">Descargar lista de pagos (CSV)</button>
+    <button type="button" class="btn btn-outline-secondary btn-sm" id="ver_pagos">Mostrar lista de pagos</button>
+</p>
+<p class="nota">La lista está oculta para que no se vea si estás proyectando la pantalla.
+Se vuelve a ocultar al actualizar la página.</p>
+<div id="lista_pagos" hidden>
+<table class="table table-sm" style="max-width: 820px">
+    <thead><tr><th>Nombre</th><th>Contacto para el pago</th><th>Monto</th><th>Fecha de pago</th>
+        <th>Tabla</th><th>Fila</th><th>Opción</th></tr></thead>
+    <tbody>
+    {{ for g in ganadores }}
+    <tr><td>{{ g.nombre }}</td><td>{{ g.contacto }}</td><td>{{ g.monto }}</td><td>{{ g.fecha }}</td>
+        <td>{{ g.hoja }}</td><td>{{ g.fila }}</td><td>{{ g.opcion }}</td></tr>
+    {{ endfor }}
+    </tbody>
+</table>
+</div>
+{{ else }}
+<p>Todavía no hay personas sorteadas.</p>
+{{ endif }}
+{{ endif }}
+
+</div>
+
+<script src="{{ static 'cap04/chart.umd.min.js' }}"></script>
+<script>
+    const D = {{ datos|json }};
+    const GANADORES = {{ ganadores|json }};
+    const COLORES = ['#3D5A80', '#98C1D9', '#EE6C4D', '#E0A458'];
+
+    new Chart(document.getElementById('g_curvas'), {
+        type: 'line',
+        data: {
+            labels: D.tasas,
+            datasets: D.curvas.map((c, i) => ({
+                label: c.nombre + ' (' + c.n + ')', data: c.porcentajes,
+                borderColor: COLORES[i], backgroundColor: COLORES[i],
+            })),
+        },
+        options: {
+            scales: {
+                y: { min: 0, max: 100, title: { display: true, text: '% que elige B' } },
+                x: { title: { display: true, text: 'Interés anual de la fila' } },
+            },
+        },
+    });
+
+    // Descarga de la lista de pagos en CSV (separado por ; para que Excel en español lo abra bien)
+    const boton = document.getElementById('descargar');
+    if (boton) {
+        boton.addEventListener('click', function () {
+            const columnas = ['nombre', 'contacto', 'monto_numero', 'fecha', 'hoja', 'fila', 'opcion'];
+            const titulos = ['nombre', 'contacto', 'monto', 'fecha_pago', 'tabla', 'fila', 'opcion'];
+            const celda = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+            const lineas = [titulos.join(';')].concat(GANADORES.map(g => columnas.map(c => celda(g[c])).join(';')));
+            const archivo = new Blob(['﻿' + lineas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+            const enlace = document.createElement('a');
+            enlace.href = URL.createObjectURL(archivo);
+            enlace.download = 'pagos_{{ session.code }}.csv';
+            enlace.click();
+        });
+    }
+
+    // Mostrar u ocultar la lista de pagos (empieza oculta)
+    const ver = document.getElementById('ver_pagos');
+    if (ver) {
+        ver.addEventListener('click', function () {
+            const lista = document.getElementById('lista_pagos');
+            lista.hidden = !lista.hidden;
+            ver.textContent = lista.hidden ? 'Mostrar lista de pagos' : 'Ocultar lista de pagos';
+        });
+    }
+
+    // Recarga automática (se recuerda mientras la pestaña esté abierta)
+    const auto = document.getElementById('auto');
+    auto.checked = sessionStorage.getItem('informe_auto') === '1';
+    auto.addEventListener('change', () => sessionStorage.setItem('informe_auto', auto.checked ? '1' : '0'));
+    setInterval(() => { if (auto.checked) location.reload(); }, 10000);
+</script>

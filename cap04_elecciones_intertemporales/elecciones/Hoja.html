@@ -1,0 +1,87 @@
+{{ extends "global/Page.html" }}
+{{ block title }}{{ titulo }}{{ endblock }}
+{{ block content }}
+
+<div class="fechas">
+    <div><b>Opción A:</b> se paga <b>{{ fecha_a }}</b></div>
+    <div><b>Opción B:</b> se paga <b>{{ fecha_b }}</b></div>
+</div>
+
+<p>En cada fila, elige la opción que prefieras.{{ if practica }} Esta tabla es de práctica:
+<b>no se paga</b>.{{ endif }}</p>
+
+<div class="aviso-filas" id="aviso" hidden>Elige una opción en todas las filas antes de continuar.</div>
+
+{{ for f in filas }}
+<div class="fila" data-fila="{{ f.fila }}">
+    <div class="fila-encabezado">
+        <span>Fila {{ f.fila }}</span>
+        {{ if mostrar_tasa }}<span class="tasa">Interés anual equivalente: {{ f.tasa_texto }} %</span>{{ endif }}
+    </div>
+    <div class="opciones">
+        <label class="opcion">
+            <input type="radio" name="{{ f.campo }}" value="A">
+            <span>Prefiero A<br><b>{{ f.texto_a }}</b></span>
+        </label>
+        <label class="opcion">
+            <input type="radio" name="{{ f.campo }}" value="B">
+            <span>Prefiero B<br><b>{{ f.texto_b }}</b></span>
+        </label>
+    </div>
+    {{ if f.campo_ms }}<input type="hidden" name="{{ f.campo_ms }}" value="">{{ endif }}
+</div>
+{{ endfor }}
+
+{{ next_button }}
+
+<style>
+    .fechas { background: #F3F5F8; border-radius: 8px; padding: .8rem 1rem; margin-bottom: 1rem; }
+    .fila { border: 1px solid #D5DCE4; border-radius: 8px; padding: .6rem .8rem; margin-bottom: .6rem; }
+    .fila.falta { border-color: #dc3545; }
+    .fila-encabezado { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .4rem;
+                       font-size: .85rem; color: #5F6B7A; margin-bottom: .4rem; }
+    .tasa { font-weight: 600; }
+    .opciones { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+    .opcion { display: block; margin: 0; cursor: pointer; }
+    .opcion input { position: absolute; opacity: 0; }
+    .opcion span { display: block; text-align: center; border: 2px solid #D5DCE4; border-radius: 8px;
+                   padding: .5rem .3rem; line-height: 1.35; }
+    .opcion input:checked + span { border-color: #3D5A80; background: #DCE4EE; }
+    .opcion input:focus-visible + span { outline: 2px solid #3D5A80; }
+    .aviso-filas { color: #dc3545; font-weight: 600; margin-bottom: .8rem; }
+</style>
+{{ endblock }}
+
+{{ block scripts }}
+<script>
+    // Tiempo desde que se cargó la hoja hasta el último clic en cada fila (en milisegundos)
+    const inicio = Date.now();
+    document.querySelectorAll('.fila').forEach(function (fila) {
+        const oculto = fila.querySelector('input[type=hidden]');
+        fila.querySelectorAll('input[type=radio]').forEach(function (boton) {
+            boton.addEventListener('change', function () {
+                if (oculto) { oculto.value = Date.now() - inicio; }
+                fila.classList.remove('falta');
+            });
+        });
+    });
+
+    // No deja avanzar con filas sin responder (el servidor también lo comprueba)
+    const form = document.getElementById('form');
+    form.addEventListener('submit', function (evento) {
+        let faltan = [];
+        document.querySelectorAll('.fila').forEach(function (fila) {
+            if (!fila.querySelector('input[type=radio]:checked')) {
+                fila.classList.add('falta');
+                faltan.push(fila);
+            }
+        });
+        if (faltan.length) {
+            evento.preventDefault();
+            evento.stopImmediatePropagation();
+            document.getElementById('aviso').hidden = false;
+            faltan[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }, true);
+</script>
+{{ endblock }}

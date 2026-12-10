@@ -1,0 +1,34 @@
+{{ extends "global/Page.html" }}
+{{ block title }}Cómo funciona{{ endblock }}
+{{ block content }}
+
+<p>Vas a ver <b>{{ n_hojas }} tablas</b>. En cada fila elige entre la <b>opción A</b> y la
+<b>opción B</b>: A paga un monto en una fecha, y B paga un monto mayor o igual en una fecha
+posterior.</p>
+
+<p><b>No hay respuestas correctas:</b> elige lo que de verdad prefieras.</p>
+
+{{ if session.config.tipo_incentivo == 'real' }}
+<p>Cualquier fila puede ser la que se pague, así que <b>responde cada una como si fuera la
+que cuenta</b>. Los pagos se hacen por {{ session.config.medio_pago }} en la fecha indicada.
+Los pagos de hoy se hacen {{ session.config.hora_pago_hoy }}.</p>
+{{ elif session.config.tipo_incentivo == 'puntos' }}
+<p>Cualquier fila puede ser la que cuente para tus puntos, así que <b>responde cada una como
+si fuera la que cuenta</b>.</p>
+{{ else }}
+<p>Las decisiones son hipotéticas, pero <b>responde cada una como si fuera real</b>.</p>
+{{ endif }}
+
+<p>Primero harás una tabla de práctica, que no se paga.</p>
+
+{{ next_button }}
+{{ endblock }}
+
+{{ block scripts }}
+<script>
+    // El botón "Siguiente" se activa a los 10 segundos.
+    const boton = document.querySelector('.otree-btn-next');
+    boton.disabled = true;
+    setTimeout(function () { boton.disabled = false; }, 10000);
+</script>
+{{ endblock }}

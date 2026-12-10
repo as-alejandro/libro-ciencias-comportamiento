@@ -1,0 +1,35 @@
+{{ extends "global/Page.html" }}
+{{ block title }}Participación en una sesión de aula{{ endblock }}
+{{ block content }}
+
+<p>Vas a participar en una actividad de clase sobre <b>decisiones entre cobrar antes o
+después</b>. No hay respuestas correctas ni incorrectas, y nada de lo que respondas afecta
+a tu calificación.</p>
+
+<p>La actividad dura unos <b>{{ session.config.duracion_minutos }} minutos</b>. Tus
+respuestas se guardan con un código y no con tu nombre, y quien dirija la sesión no podrá
+saber quién respondió qué.</p>
+
+{{ if session.config.tipo_incentivo == 'real' }}
+<p>Al terminar se sorteará a <b>1 de cada {{ session.config.prob_pago }} participantes</b>,
+que cobrará en dinero una de sus decisiones. Si resultas sorteado, te pediremos tus datos
+de pago, que se guardan <b>separados de tus respuestas</b>.</p>
+{{ elif session.config.tipo_incentivo == 'puntos' }}
+<p>Al terminar se sorteará a 1 de cada {{ session.config.prob_pago }} participantes, que
+recibirá en puntos una de sus decisiones.</p>
+{{ else }}
+<p>Las decisiones de esta actividad son <b>hipotéticas</b>: no se pagan.</p>
+{{ endif }}
+
+<p>Participar es voluntario. Puedes dejar la actividad en cualquier momento cerrando esta
+ventana.</p>
+
+{{ formfields }}
+
+{{ next_button }}
+
+<style>
+    ._formfield .col-form-label:empty { display: none; }
+    ._formfield { margin-bottom: 2rem; }
+</style>
+{{ endblock }}

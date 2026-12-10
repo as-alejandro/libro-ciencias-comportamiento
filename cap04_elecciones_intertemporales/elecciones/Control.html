@@ -1,0 +1,15 @@
+{{ extends "global/Page.html" }}
+{{ block title }}Comprueba que lo entendiste{{ endblock }}
+{{ block content }}
+
+<p>Imagina que en el sorteo la fila elegida es:</p>
+
+<p>A: <b>{{ texto_practica }}</b> hoy &nbsp;·&nbsp; B: <b>{{ texto_b }}</b> {{ texto_fecha_b }}.<br>
+Elegiste <b>B</b>. ¿Cuánto recibes y cuándo?</p>
+
+<div class="pregunta">{{ formfield 'control_monto' }}</div>
+<div class="pregunta">{{ formfield 'control_fecha' }}</div>
+
+{{ next_button }}
+{{ include "global/escala_estilo.html" }}
+{{ endblock }}

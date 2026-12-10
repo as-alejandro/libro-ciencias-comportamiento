@@ -1,0 +1,43 @@
+{{ extends "global/Page.html" }}
+{{ block title }}Unas preguntas finales{{ endblock }}
+{{ block content }}
+
+<p>Para terminar, responde estas preguntas.</p>
+
+<div class="pregunta en-linea">{{ formfield 'edad' }}</div>
+<div class="pregunta">{{ formfield 'genero' }}</div>
+<div class="pregunta">{{ formfield 'ingresos' }}</div>
+
+<div class="pregunta">
+    <p>¿Cuánto confías en que los pagos se harán en la fecha indicada?</p>
+    <div class="escala">
+        <span class="ancla">Nada</span>
+        {{ for opcion in form.confianza_pago }}<label>{{ opcion }}{{ opcion.label }}</label>{{ endfor }}
+        <span class="ancla">Totalmente</span>
+    </div>
+    {{ formfield_errors 'confianza_pago' }}
+</div>
+
+<div class="pregunta">
+    <p>¿Podrías cubrir esta semana un gasto imprevisto de {{ monto_grande }}?</p>
+    {{ formfield 'gasto_imprevisto' }}
+</div>
+
+<div class="pregunta">
+    <p>¿Cuánto entendiste las instrucciones?</p>
+    <div class="escala">
+        <span class="ancla">Nada</span>
+        {{ for opcion in form.comprension }}<label>{{ opcion }}{{ opcion.label }}</label>{{ endfor }}
+        <span class="ancla">Totalmente</span>
+    </div>
+    {{ formfield_errors 'comprension' }}
+</div>
+
+{{ next_button }}
+{{ include "global/escala_estilo.html" }}
+{{ endblock }}
+
+{{ block scripts }}
+<script>const RANGOS = {{ rangos|json }};</script>
+{{ include "global/validar_numeros.html" }}
+{{ endblock }}
